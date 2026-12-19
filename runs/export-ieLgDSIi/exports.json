@@ -1,0 +1,170 @@
+[
+  {
+    "layout": "sequential",
+    "mode": "all",
+    "target": "llama",
+    "case": "matching",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 2,
+    "exported": false,
+    "error": "NotImplementedError: attention_k_eq_v='all' cannot be exported to 'llama': its HF attention layers always project V, and the NeoX checkpoint has no V weights on layers that reuse keys as values."
+  },
+  {
+    "layout": "sequential",
+    "mode": "all",
+    "target": "llama",
+    "case": "omitted",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 2,
+    "exported": false,
+    "error": "RuntimeError: split_with_sizes expects split_sizes to sum exactly to 96 (input tensor's size at dimension 1), but got split_sizes=[64, 32, 32]"
+  },
+  {
+    "layout": "sequential",
+    "mode": "all",
+    "target": "llama",
+    "case": "stale_mqa",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 1,
+    "exported": true,
+    "logits": 6144,
+    "max_logit_delta": 0.463046133518219
+  },
+  {
+    "layout": "sequential",
+    "mode": "all",
+    "target": "mistral",
+    "case": "matching",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 2,
+    "exported": false,
+    "error": "NotImplementedError: attention_k_eq_v='all' cannot be exported to 'mistral': its HF attention layers always project V, and the NeoX checkpoint has no V weights on layers that reuse keys as values."
+  },
+  {
+    "layout": "sequential",
+    "mode": "all",
+    "target": "mistral",
+    "case": "omitted",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 2,
+    "exported": false,
+    "error": "RuntimeError: split_with_sizes expects split_sizes to sum exactly to 96 (input tensor's size at dimension 1), but got split_sizes=[64, 32, 32]"
+  },
+  {
+    "layout": "sequential",
+    "mode": "all",
+    "target": "mistral",
+    "case": "stale_mqa",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 1,
+    "exported": true,
+    "logits": 6144,
+    "max_logit_delta": 0.463046133518219
+  },
+  {
+    "layout": "sequential",
+    "mode": "none",
+    "target": "llama",
+    "case": "matching",
+    "source_kv_heads": 1,
+    "requested_kv_heads": 1,
+    "exported": true,
+    "logits": 6144,
+    "max_logit_delta": 2.384185791015625e-07
+  },
+  {
+    "layout": "sequential",
+    "mode": "none",
+    "target": "mistral",
+    "case": "matching",
+    "source_kv_heads": 1,
+    "requested_kv_heads": 1,
+    "exported": true,
+    "logits": 6144,
+    "max_logit_delta": 2.384185791015625e-07
+  },
+  {
+    "layout": "pipeline",
+    "mode": "all",
+    "target": "llama",
+    "case": "matching",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 2,
+    "exported": false,
+    "error": "NotImplementedError: attention_k_eq_v='all' cannot be exported to 'llama': its HF attention layers always project V, and the NeoX checkpoint has no V weights on layers that reuse keys as values."
+  },
+  {
+    "layout": "pipeline",
+    "mode": "all",
+    "target": "llama",
+    "case": "omitted",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 2,
+    "exported": false,
+    "error": "RuntimeError: split_with_sizes expects split_sizes to sum exactly to 96 (input tensor's size at dimension 1), but got split_sizes=[64, 32, 32]"
+  },
+  {
+    "layout": "pipeline",
+    "mode": "all",
+    "target": "llama",
+    "case": "stale_mqa",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 1,
+    "exported": true,
+    "logits": 6144,
+    "max_logit_delta": 0.5005248785018921
+  },
+  {
+    "layout": "pipeline",
+    "mode": "all",
+    "target": "mistral",
+    "case": "matching",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 2,
+    "exported": false,
+    "error": "NotImplementedError: attention_k_eq_v='all' cannot be exported to 'mistral': its HF attention layers always project V, and the NeoX checkpoint has no V weights on layers that reuse keys as values."
+  },
+  {
+    "layout": "pipeline",
+    "mode": "all",
+    "target": "mistral",
+    "case": "omitted",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 2,
+    "exported": false,
+    "error": "RuntimeError: split_with_sizes expects split_sizes to sum exactly to 96 (input tensor's size at dimension 1), but got split_sizes=[64, 32, 32]"
+  },
+  {
+    "layout": "pipeline",
+    "mode": "all",
+    "target": "mistral",
+    "case": "stale_mqa",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 1,
+    "exported": true,
+    "logits": 6144,
+    "max_logit_delta": 0.5005248785018921
+  },
+  {
+    "layout": "pipeline",
+    "mode": "none",
+    "target": "llama",
+    "case": "matching",
+    "source_kv_heads": 1,
+    "requested_kv_heads": 1,
+    "exported": true,
+    "logits": 6144,
+    "max_logit_delta": 1.7881393432617188e-07
+  },
+  {
+    "layout": "pipeline",
+    "mode": "none",
+    "target": "mistral",
+    "case": "matching",
+    "source_kv_heads": 1,
+    "requested_kv_heads": 1,
+    "exported": true,
+    "logits": 6144,
+    "max_logit_delta": 1.7881393432617188e-07
+  }
+]

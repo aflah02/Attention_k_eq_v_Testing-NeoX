@@ -1,0 +1,314 @@
+Python 3.10.12 Torch 2.3.0a0+ebedce2 CUDA 12.3
+DeepSpeed 0.16.5+0c91f204 Transformers 4.51.3
+GPUs ['NVIDIA H100 PCIe']
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-8.0.0, pluggy-1.4.0 -- /usr/bin/python
+hypothesis profile 'default' -> database=DirectoryBasedExampleDatabase('/tmp/tmp.ZZ5xqaY7Qk/.hypothesis/examples')
+rootdir: /tmp/tmp.ZZ5xqaY7Qk/tests
+configfile: pytest.ini
+plugins: shard-0.1.2, hypothesis-5.35.1, flakefinder-1.1.0, xdist-3.5.0, rerunfailures-13.0, xdoctest-1.0.2
+collecting ... collected 17 items / 12 deselected / 5 selected
+Running 5 items in this shard: unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[none], unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[rotary-full], unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[rotary-partial], unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[alibi], unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[sliding-window]
+
+tests/unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[none] PASSED [ 20%]
+tests/unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[rotary-full] PASSED [ 40%]
+tests/unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[rotary-partial] PASSED [ 60%]
+tests/unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[alibi] PASSED [ 80%]
+tests/unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[sliding-window] PASSED [100%]
+
+=============================== warnings summary ===============================
+unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[none]
+  /tmp/tmp.ZZ5xqaY7Qk/tests/conftest.py:43: UserWarning: Running test without verifying torch version, please provide an expected torch version with --torch_ver
+    warnings.warn(
+
+unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[none]
+  /tmp/tmp.ZZ5xqaY7Qk/tests/conftest.py:52: UserWarning: Running test without verifying cuda version, please provide an expected cuda version with --cuda_ver
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+-------------------- generated xml file: /results/main.xml ---------------------
+================ 5 passed, 12 deselected, 2 warnings in 13.37s =================
+Running 6 items in this shard
+......                                                                   [100%]
+----------------- generated xml file: /results/constructed.xml -----------------
+6 passed in 11.31s
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-8.0.0, pluggy-1.4.0 -- /usr/bin/python
+hypothesis profile 'default' -> database=DirectoryBasedExampleDatabase('/tmp/tmp.BPdjAs67dv/.hypothesis/examples')
+rootdir: /tmp/tmp.BPdjAs67dv/tests
+configfile: pytest.ini
+plugins: shard-0.1.2, hypothesis-5.35.1, flakefinder-1.1.0, xdist-3.5.0, rerunfailures-13.0, xdoctest-1.0.2
+collecting ... collected 17 items / 12 deselected / 5 selected
+Running 5 items in this shard: unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[none], unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[rotary-full], unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[rotary-partial], unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[alibi], unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[sliding-window]
+
+tests/unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[none] FAILED [ 20%]
+tests/unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[rotary-full] FAILED [ 40%]
+tests/unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[rotary-partial] FAILED [ 60%]
+tests/unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[alibi] FAILED [ 80%]
+tests/unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[sliding-window] FAILED [100%]
+
+=================================== FAILURES ===================================
+____________ test_flash_packed_attention_matches_per_document[none] ____________
+
+mode = 'none'
+
+    @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")
+    @pytest.mark.parametrize(
+        "mode", ["none", "rotary-full", "rotary-partial", "alibi", "sliding-window"]
+    )
+    def test_flash_packed_attention_matches_per_document(mode):
+        pytest.importorskip("flash_attn")
+        torch.manual_seed(1234)
+        attention = _make_flash_attention(mode)
+        hidden_states = torch.randn(5, 1, 32, device="cuda", dtype=torch.float16) * 0.2
+>       _assert_packed_matches_per_document(
+            attention, hidden_states.requires_grad_(), atol=5e-3
+        )
+
+tests/unit/test_packed_sequence_model.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_packed_sequence_model.py:38: in _assert_packed_matches_per_document
+    packed = attention(hidden_states, mask, **_packed_kwargs(BOUNDARIES))[0]
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1511: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1520: in _call_impl
+    return forward_call(*args, **kwargs)
+megatron/model/transformer.py:1216: in forward
+    num_projections = 1 + self.num_kv_projections
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ParallelSelfAttention(), name = 'num_kv_projections'
+
+    def __getattr__(self, name: str) -> Any:
+        if '_parameters' in self.__dict__:
+            _parameters = self.__dict__['_parameters']
+            if name in _parameters:
+                return _parameters[name]
+        if '_buffers' in self.__dict__:
+            _buffers = self.__dict__['_buffers']
+            if name in _buffers:
+                return _buffers[name]
+        if '_modules' in self.__dict__:
+            modules = self.__dict__['_modules']
+            if name in modules:
+                return modules[name]
+>       raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
+E       AttributeError: 'ParallelSelfAttention' object has no attribute 'num_kv_projections'
+
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1688: AttributeError
+________ test_flash_packed_attention_matches_per_document[rotary-full] _________
+
+mode = 'rotary-full'
+
+    @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")
+    @pytest.mark.parametrize(
+        "mode", ["none", "rotary-full", "rotary-partial", "alibi", "sliding-window"]
+    )
+    def test_flash_packed_attention_matches_per_document(mode):
+        pytest.importorskip("flash_attn")
+        torch.manual_seed(1234)
+        attention = _make_flash_attention(mode)
+        hidden_states = torch.randn(5, 1, 32, device="cuda", dtype=torch.float16) * 0.2
+>       _assert_packed_matches_per_document(
+            attention, hidden_states.requires_grad_(), atol=5e-3
+        )
+
+tests/unit/test_packed_sequence_model.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_packed_sequence_model.py:38: in _assert_packed_matches_per_document
+    packed = attention(hidden_states, mask, **_packed_kwargs(BOUNDARIES))[0]
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1511: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1520: in _call_impl
+    return forward_call(*args, **kwargs)
+megatron/model/transformer.py:1216: in forward
+    num_projections = 1 + self.num_kv_projections
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ParallelSelfAttention(
+  (rotary_emb): RotaryEmbedding()
+)
+name = 'num_kv_projections'
+
+    def __getattr__(self, name: str) -> Any:
+        if '_parameters' in self.__dict__:
+            _parameters = self.__dict__['_parameters']
+            if name in _parameters:
+                return _parameters[name]
+        if '_buffers' in self.__dict__:
+            _buffers = self.__dict__['_buffers']
+            if name in _buffers:
+                return _buffers[name]
+        if '_modules' in self.__dict__:
+            modules = self.__dict__['_modules']
+            if name in modules:
+                return modules[name]
+>       raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
+E       AttributeError: 'ParallelSelfAttention' object has no attribute 'num_kv_projections'
+
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1688: AttributeError
+_______ test_flash_packed_attention_matches_per_document[rotary-partial] _______
+
+mode = 'rotary-partial'
+
+    @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")
+    @pytest.mark.parametrize(
+        "mode", ["none", "rotary-full", "rotary-partial", "alibi", "sliding-window"]
+    )
+    def test_flash_packed_attention_matches_per_document(mode):
+        pytest.importorskip("flash_attn")
+        torch.manual_seed(1234)
+        attention = _make_flash_attention(mode)
+        hidden_states = torch.randn(5, 1, 32, device="cuda", dtype=torch.float16) * 0.2
+>       _assert_packed_matches_per_document(
+            attention, hidden_states.requires_grad_(), atol=5e-3
+        )
+
+tests/unit/test_packed_sequence_model.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_packed_sequence_model.py:38: in _assert_packed_matches_per_document
+    packed = attention(hidden_states, mask, **_packed_kwargs(BOUNDARIES))[0]
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1511: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1520: in _call_impl
+    return forward_call(*args, **kwargs)
+megatron/model/transformer.py:1216: in forward
+    num_projections = 1 + self.num_kv_projections
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ParallelSelfAttention(
+  (rotary_emb): RotaryEmbedding()
+)
+name = 'num_kv_projections'
+
+    def __getattr__(self, name: str) -> Any:
+        if '_parameters' in self.__dict__:
+            _parameters = self.__dict__['_parameters']
+            if name in _parameters:
+                return _parameters[name]
+        if '_buffers' in self.__dict__:
+            _buffers = self.__dict__['_buffers']
+            if name in _buffers:
+                return _buffers[name]
+        if '_modules' in self.__dict__:
+            modules = self.__dict__['_modules']
+            if name in modules:
+                return modules[name]
+>       raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
+E       AttributeError: 'ParallelSelfAttention' object has no attribute 'num_kv_projections'
+
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1688: AttributeError
+___________ test_flash_packed_attention_matches_per_document[alibi] ____________
+
+mode = 'alibi'
+
+    @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")
+    @pytest.mark.parametrize(
+        "mode", ["none", "rotary-full", "rotary-partial", "alibi", "sliding-window"]
+    )
+    def test_flash_packed_attention_matches_per_document(mode):
+        pytest.importorskip("flash_attn")
+        torch.manual_seed(1234)
+        attention = _make_flash_attention(mode)
+        hidden_states = torch.randn(5, 1, 32, device="cuda", dtype=torch.float16) * 0.2
+>       _assert_packed_matches_per_document(
+            attention, hidden_states.requires_grad_(), atol=5e-3
+        )
+
+tests/unit/test_packed_sequence_model.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_packed_sequence_model.py:38: in _assert_packed_matches_per_document
+    packed = attention(hidden_states, mask, **_packed_kwargs(BOUNDARIES))[0]
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1511: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1520: in _call_impl
+    return forward_call(*args, **kwargs)
+megatron/model/transformer.py:1216: in forward
+    num_projections = 1 + self.num_kv_projections
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ParallelSelfAttention(), name = 'num_kv_projections'
+
+    def __getattr__(self, name: str) -> Any:
+        if '_parameters' in self.__dict__:
+            _parameters = self.__dict__['_parameters']
+            if name in _parameters:
+                return _parameters[name]
+        if '_buffers' in self.__dict__:
+            _buffers = self.__dict__['_buffers']
+            if name in _buffers:
+                return _buffers[name]
+        if '_modules' in self.__dict__:
+            modules = self.__dict__['_modules']
+            if name in modules:
+                return modules[name]
+>       raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
+E       AttributeError: 'ParallelSelfAttention' object has no attribute 'num_kv_projections'
+
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1688: AttributeError
+_______ test_flash_packed_attention_matches_per_document[sliding-window] _______
+
+mode = 'sliding-window'
+
+    @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")
+    @pytest.mark.parametrize(
+        "mode", ["none", "rotary-full", "rotary-partial", "alibi", "sliding-window"]
+    )
+    def test_flash_packed_attention_matches_per_document(mode):
+        pytest.importorskip("flash_attn")
+        torch.manual_seed(1234)
+        attention = _make_flash_attention(mode)
+        hidden_states = torch.randn(5, 1, 32, device="cuda", dtype=torch.float16) * 0.2
+>       _assert_packed_matches_per_document(
+            attention, hidden_states.requires_grad_(), atol=5e-3
+        )
+
+tests/unit/test_packed_sequence_model.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_packed_sequence_model.py:38: in _assert_packed_matches_per_document
+    packed = attention(hidden_states, mask, **_packed_kwargs(BOUNDARIES))[0]
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1511: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1520: in _call_impl
+    return forward_call(*args, **kwargs)
+megatron/model/transformer.py:1216: in forward
+    num_projections = 1 + self.num_kv_projections
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ParallelSelfAttention(), name = 'num_kv_projections'
+
+    def __getattr__(self, name: str) -> Any:
+        if '_parameters' in self.__dict__:
+            _parameters = self.__dict__['_parameters']
+            if name in _parameters:
+                return _parameters[name]
+        if '_buffers' in self.__dict__:
+            _buffers = self.__dict__['_buffers']
+            if name in _buffers:
+                return _buffers[name]
+        if '_modules' in self.__dict__:
+            modules = self.__dict__['_modules']
+            if name in modules:
+                return modules[name]
+>       raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
+E       AttributeError: 'ParallelSelfAttention' object has no attribute 'num_kv_projections'
+
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1688: AttributeError
+=============================== warnings summary ===============================
+unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[none]
+  /tmp/tmp.BPdjAs67dv/tests/conftest.py:43: UserWarning: Running test without verifying torch version, please provide an expected torch version with --torch_ver
+    warnings.warn(
+
+unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[none]
+  /tmp/tmp.BPdjAs67dv/tests/conftest.py:52: UserWarning: Running test without verifying cuda version, please provide an expected cuda version with --cuda_ver
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+------------------- generated xml file: /results/branch.xml --------------------
+=========================== short test summary info ============================
+FAILED tests/unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[none]
+FAILED tests/unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[rotary-full]
+FAILED tests/unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[rotary-partial]
+FAILED tests/unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[alibi]
+FAILED tests/unit/test_packed_sequence_model.py::test_flash_packed_attention_matches_per_document[sliding-window]
+================ 5 failed, 12 deselected, 2 warnings in 10.83s =================

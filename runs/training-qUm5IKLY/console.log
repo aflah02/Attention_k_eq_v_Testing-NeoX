@@ -1,0 +1,9 @@
+Python 3.10.12 Torch 2.3.0a0+ebedce2 CUDA 12.3
+DeepSpeed 0.16.5+0c91f204 Transformers 4.51.3
+GPUs ['NVIDIA H100 PCIe', 'NVIDIA H100 PCIe']
+Starting flash_tp2
+Starting flash_tp2_resume
+flash_tp2 {'losses': [10.85125, 10.69017, 10.08766], 'resumed_loss': 10.08766, 'max_resume_projection_delta': 0.0, 'per_shard_key_updates': {'layer_02-model_00-model_states.pt/attention.query_key_value.weight': 0.0211181640625, 'layer_02-model_01-model_states.pt/attention.query_key_value.weight': 0.0210113525390625, 'layer_03-model_00-model_states.pt/attention.query_key_value.weight': 0.02105712890625, 'layer_03-model_01-model_states.pt/attention.query_key_value.weight': 0.02099609375}, 'local_projection_shape': [96, 128]}
+Starting global_tp1
+Starting global_tp1_resume
+global_tp1 {'losses': [10.88586, 10.87529, 10.97484], 'resumed_loss': 10.97484, 'max_resume_projection_delta': 0.0, 'per_shard_key_updates': {'mp_rank_00_model_states.pt/sequential.2.attention.query_key_value.weight': 0.02108515426516533, 'mp_rank_00_model_states.pt/sequential.3.attention.query_key_value.weight': 0.021112343296408653}, 'local_projection_shape': [256, 128]}

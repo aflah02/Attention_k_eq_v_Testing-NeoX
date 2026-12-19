@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="5" time="10.834" timestamp="2026-12-19T21:36:22.081053" hostname="f1ebbe2d5579"><testcase classname="unit.test_packed_sequence_model" name="test_flash_packed_attention_matches_per_document[none]" time="0.181"><failure message="AttributeError: 'ParallelSelfAttention' object has no attribute 'num_kv_projections'">mode = 'none'
+
+    @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")
+    @pytest.mark.parametrize(
+        "mode", ["none", "rotary-full", "rotary-partial", "alibi", "sliding-window"]
+    )
+    def test_flash_packed_attention_matches_per_document(mode):
+        pytest.importorskip("flash_attn")
+        torch.manual_seed(1234)
+        attention = _make_flash_attention(mode)
+        hidden_states = torch.randn(5, 1, 32, device="cuda", dtype=torch.float16) * 0.2
+&gt;       _assert_packed_matches_per_document(
+            attention, hidden_states.requires_grad_(), atol=5e-3
+        )
+
+tests/unit/test_packed_sequence_model.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_packed_sequence_model.py:38: in _assert_packed_matches_per_document
+    packed = attention(hidden_states, mask, **_packed_kwargs(BOUNDARIES))[0]
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1511: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1520: in _call_impl
+    return forward_call(*args, **kwargs)
+megatron/model/transformer.py:1216: in forward
+    num_projections = 1 + self.num_kv_projections
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ParallelSelfAttention(), name = 'num_kv_projections'
+
+    def __getattr__(self, name: str) -&gt; Any:
+        if '_parameters' in self.__dict__:
+            _parameters = self.__dict__['_parameters']
+            if name in _parameters:
+                return _parameters[name]
+        if '_buffers' in self.__dict__:
+            _buffers = self.__dict__['_buffers']
+            if name in _buffers:
+                return _buffers[name]
+        if '_modules' in self.__dict__:
+            modules = self.__dict__['_modules']
+            if name in modules:
+                return modules[name]
+&gt;       raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
+E       AttributeError: 'ParallelSelfAttention' object has no attribute 'num_kv_projections'
+
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1688: AttributeError</failure></testcase><testcase classname="unit.test_packed_sequence_model" name="test_flash_packed_attention_matches_per_document[rotary-full]" time="0.013"><failure message="AttributeError: 'ParallelSelfAttention' object has no attribute 'num_kv_projections'">mode = 'rotary-full'
+
+    @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")
+    @pytest.mark.parametrize(
+        "mode", ["none", "rotary-full", "rotary-partial", "alibi", "sliding-window"]
+    )
+    def test_flash_packed_attention_matches_per_document(mode):
+        pytest.importorskip("flash_attn")
+        torch.manual_seed(1234)
+        attention = _make_flash_attention(mode)
+        hidden_states = torch.randn(5, 1, 32, device="cuda", dtype=torch.float16) * 0.2
+&gt;       _assert_packed_matches_per_document(
+            attention, hidden_states.requires_grad_(), atol=5e-3
+        )
+
+tests/unit/test_packed_sequence_model.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_packed_sequence_model.py:38: in _assert_packed_matches_per_document
+    packed = attention(hidden_states, mask, **_packed_kwargs(BOUNDARIES))[0]
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1511: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1520: in _call_impl
+    return forward_call(*args, **kwargs)
+megatron/model/transformer.py:1216: in forward
+    num_projections = 1 + self.num_kv_projections
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ParallelSelfAttention(
+  (rotary_emb): RotaryEmbedding()
+)
+name = 'num_kv_projections'
+
+    def __getattr__(self, name: str) -&gt; Any:
+        if '_parameters' in self.__dict__:
+            _parameters = self.__dict__['_parameters']
+            if name in _parameters:
+                return _parameters[name]
+        if '_buffers' in self.__dict__:
+            _buffers = self.__dict__['_buffers']
+            if name in _buffers:
+                return _buffers[name]
+        if '_modules' in self.__dict__:
+            modules = self.__dict__['_modules']
+            if name in modules:
+                return modules[name]
+&gt;       raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
+E       AttributeError: 'ParallelSelfAttention' object has no attribute 'num_kv_projections'
+
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1688: AttributeError</failure></testcase><testcase classname="unit.test_packed_sequence_model" name="test_flash_packed_attention_matches_per_document[rotary-partial]" time="0.003"><failure message="AttributeError: 'ParallelSelfAttention' object has no attribute 'num_kv_projections'">mode = 'rotary-partial'
+
+    @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")
+    @pytest.mark.parametrize(
+        "mode", ["none", "rotary-full", "rotary-partial", "alibi", "sliding-window"]
+    )
+    def test_flash_packed_attention_matches_per_document(mode):
+        pytest.importorskip("flash_attn")
+        torch.manual_seed(1234)
+        attention = _make_flash_attention(mode)
+        hidden_states = torch.randn(5, 1, 32, device="cuda", dtype=torch.float16) * 0.2
+&gt;       _assert_packed_matches_per_document(
+            attention, hidden_states.requires_grad_(), atol=5e-3
+        )
+
+tests/unit/test_packed_sequence_model.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_packed_sequence_model.py:38: in _assert_packed_matches_per_document
+    packed = attention(hidden_states, mask, **_packed_kwargs(BOUNDARIES))[0]
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1511: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1520: in _call_impl
+    return forward_call(*args, **kwargs)
+megatron/model/transformer.py:1216: in forward
+    num_projections = 1 + self.num_kv_projections
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ParallelSelfAttention(
+  (rotary_emb): RotaryEmbedding()
+)
+name = 'num_kv_projections'
+
+    def __getattr__(self, name: str) -&gt; Any:
+        if '_parameters' in self.__dict__:
+            _parameters = self.__dict__['_parameters']
+            if name in _parameters:
+                return _parameters[name]
+        if '_buffers' in self.__dict__:
+            _buffers = self.__dict__['_buffers']
+            if name in _buffers:
+                return _buffers[name]
+        if '_modules' in self.__dict__:
+            modules = self.__dict__['_modules']
+            if name in modules:
+                return modules[name]
+&gt;       raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
+E       AttributeError: 'ParallelSelfAttention' object has no attribute 'num_kv_projections'
+
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1688: AttributeError</failure></testcase><testcase classname="unit.test_packed_sequence_model" name="test_flash_packed_attention_matches_per_document[alibi]" time="0.002"><failure message="AttributeError: 'ParallelSelfAttention' object has no attribute 'num_kv_projections'">mode = 'alibi'
+
+    @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")
+    @pytest.mark.parametrize(
+        "mode", ["none", "rotary-full", "rotary-partial", "alibi", "sliding-window"]
+    )
+    def test_flash_packed_attention_matches_per_document(mode):
+        pytest.importorskip("flash_attn")
+        torch.manual_seed(1234)
+        attention = _make_flash_attention(mode)
+        hidden_states = torch.randn(5, 1, 32, device="cuda", dtype=torch.float16) * 0.2
+&gt;       _assert_packed_matches_per_document(
+            attention, hidden_states.requires_grad_(), atol=5e-3
+        )
+
+tests/unit/test_packed_sequence_model.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_packed_sequence_model.py:38: in _assert_packed_matches_per_document
+    packed = attention(hidden_states, mask, **_packed_kwargs(BOUNDARIES))[0]
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1511: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1520: in _call_impl
+    return forward_call(*args, **kwargs)
+megatron/model/transformer.py:1216: in forward
+    num_projections = 1 + self.num_kv_projections
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ParallelSelfAttention(), name = 'num_kv_projections'
+
+    def __getattr__(self, name: str) -&gt; Any:
+        if '_parameters' in self.__dict__:
+            _parameters = self.__dict__['_parameters']
+            if name in _parameters:
+                return _parameters[name]
+        if '_buffers' in self.__dict__:
+            _buffers = self.__dict__['_buffers']
+            if name in _buffers:
+                return _buffers[name]
+        if '_modules' in self.__dict__:
+            modules = self.__dict__['_modules']
+            if name in modules:
+                return modules[name]
+&gt;       raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
+E       AttributeError: 'ParallelSelfAttention' object has no attribute 'num_kv_projections'
+
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1688: AttributeError</failure></testcase><testcase classname="unit.test_packed_sequence_model" name="test_flash_packed_attention_matches_per_document[sliding-window]" time="0.003"><failure message="AttributeError: 'ParallelSelfAttention' object has no attribute 'num_kv_projections'">mode = 'sliding-window'
+
+    @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")
+    @pytest.mark.parametrize(
+        "mode", ["none", "rotary-full", "rotary-partial", "alibi", "sliding-window"]
+    )
+    def test_flash_packed_attention_matches_per_document(mode):
+        pytest.importorskip("flash_attn")
+        torch.manual_seed(1234)
+        attention = _make_flash_attention(mode)
+        hidden_states = torch.randn(5, 1, 32, device="cuda", dtype=torch.float16) * 0.2
+&gt;       _assert_packed_matches_per_document(
+            attention, hidden_states.requires_grad_(), atol=5e-3
+        )
+
+tests/unit/test_packed_sequence_model.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_packed_sequence_model.py:38: in _assert_packed_matches_per_document
+    packed = attention(hidden_states, mask, **_packed_kwargs(BOUNDARIES))[0]
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1511: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1520: in _call_impl
+    return forward_call(*args, **kwargs)
+megatron/model/transformer.py:1216: in forward
+    num_projections = 1 + self.num_kv_projections
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ParallelSelfAttention(), name = 'num_kv_projections'
+
+    def __getattr__(self, name: str) -&gt; Any:
+        if '_parameters' in self.__dict__:
+            _parameters = self.__dict__['_parameters']
+            if name in _parameters:
+                return _parameters[name]
+        if '_buffers' in self.__dict__:
+            _buffers = self.__dict__['_buffers']
+            if name in _buffers:
+                return _buffers[name]
+        if '_modules' in self.__dict__:
+            modules = self.__dict__['_modules']
+            if name in modules:
+                return modules[name]
+&gt;       raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
+E       AttributeError: 'ParallelSelfAttention' object has no attribute 'num_kv_projections'
+
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1688: AttributeError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,619 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="6" time="11.946" timestamp="2026-12-19T21:34:20.767657" hostname="d2abeb619abb"><testcase classname="" name="test_packed_and_incremental[global-None-mqa]" time="0.251"><failure message="AssertionError: Input and cos/sin must have the same dtype, got torch.float16 and torch.float32">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7a308792d8a0&gt;
+kv_heads = 1, mode = 'global', window = None
+
+    @pytest.mark.parametrize("kv_heads", [1, 2, 4], ids=["mqa", "gqa", "mha"])
+    @pytest.mark.parametrize("mode,window", [("global", None), ("all", 2)])
+    def test_packed_and_incremental(monkeypatch, kv_heads, mode, window):
+        monkeypatch.setattr(mpu.initialize, "_MPU_WORLD_SIZE", 1)
+        monkeypatch.setattr(mpu.initialize, "_MPU_RANK", 0)
+        monkeypatch.setattr(mpu.get_cuda_rng_tracker(), "fork", nullcontext)
+        torch.manual_seed(472)
+        args = _neox_args(
+            hidden_size=64, num_kv_heads=kv_heads, attention_k_eq_v=mode,
+            attention_config=[[["flash"], "all"]], sliding_window_width=window,
+            pos_emb="rotary", rotary_pct=0.5, use_qk_norm=True, use_v_norm=True,
+        )
+        init = torch.nn.init.xavier_uniform_
+        layer = ParallelSelfAttention(args, gpt2_attention_mask_func, init, init, 0,
+                                      rotary=True).cuda().half()
+        x = torch.randn(5, 1, 64, device="cuda", dtype=torch.float16) * 0.2
+&gt;       _assert_packed_matches_per_document(layer, x.requires_grad_(), atol=5e-3)
+
+/checkout/logs/attention_k_eq_v_testing/test_packed.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_packed_sequence_model.py:38: in _assert_packed_matches_per_document
+    packed = attention(hidden_states, mask, **_packed_kwargs(BOUNDARIES))[0]
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1511: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1520: in _call_impl
+    return forward_call(*args, **kwargs)
+megatron/model/transformer.py:1267: in forward
+    query_layer, key_layer = (
+megatron/model/transformer.py:1268: in &lt;genexpr&gt;
+    self.flash_apply_rotary_fn(
+/usr/local/lib/python3.10/dist-packages/flash_attn/layers/rotary.py:122: in apply_rotary_emb
+    return ApplyRotaryEmb.apply(
+/usr/local/lib/python3.10/dist-packages/torch/autograd/function.py:553: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+/usr/local/lib/python3.10/dist-packages/flash_attn/layers/rotary.py:48: in forward
+    out = apply_rotary(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[ 0.5767,  1.2324, -0.1394,  0.2318,  0.2559,  0.7051, -1.4736,
+           0.3003],
+         [ 0.9272, -1.098... 1.7529, -1.5430, -0.2600,
+          -1.0322]]], device='cuda:0', dtype=torch.float16,
+       grad_fn=&lt;CloneBackward0&gt;)
+cos = tensor([[ 1.0000,  1.0000,  1.0000,  1.0000],
+        [ 0.5403,  0.9950,  0.9999,  1.0000],
+        [-0.4161,  0.9801,  0.9998,  1.0000]], device='cuda:0')
+sin = tensor([[0.0000, 0.0000, 0.0000, 0.0000],
+        [0.8415, 0.0998, 0.0100, 0.0010],
+        [0.9093, 0.1987, 0.0200, 0.0020]], device='cuda:0')
+seqlen_offsets = 0
+cu_seqlens = tensor([0, 3, 5], device='cuda:0', dtype=torch.int32)
+max_seqlen = 3, interleaved = False, inplace = False, conjugate = False
+
+    def apply_rotary(
+        x: torch.Tensor,
+        cos: torch.Tensor,
+        sin: torch.Tensor,
+        seqlen_offsets: Union[int, torch.Tensor] = 0,
+        cu_seqlens: Optional[torch.Tensor] = None,
+        max_seqlen: Optional[int] = None,
+        interleaved=False,
+        inplace=False,
+        conjugate=False,
+    ) -&gt; torch.Tensor:
+        """
+        Arguments:
+            x: (batch, seqlen, nheads, headdim) if cu_seqlens is None
+                else (total_seqlen, nheads, headdim).
+            cos: (seqlen_ro, rotary_dim / 2)
+            sin: (seqlen_ro, rotary_dim / 2)
+            seqlen_offsets: integer or integer tensor of size (batch,)
+            cu_seqlens: (batch + 1,) or None
+            max_seqlen: int
+        Returns:
+            y: (batch, seqlen, nheads, headdim)
+        """
+        is_varlen = cu_seqlens is not None
+        if not is_varlen:
+            batch, seqlen, nheads, headdim = x.shape
+        else:
+            assert max_seqlen is not None, "If cu_seqlens is passed in, then max_seqlen must be passed"
+            total_seqlen, nheads, headdim = x.shape
+            batch_p_1 = cu_seqlens.shape[0]
+            batch = batch_p_1 - 1
+            seqlen = max_seqlen
+        seqlen_ro, rotary_dim = cos.shape
+        assert sin.shape == cos.shape
+        rotary_dim *= 2
+        assert rotary_dim &lt;= headdim, "rotary_dim must be &lt;= headdim"
+        assert headdim &lt;= 256, "Only support headdim &lt;= 256"
+        assert seqlen_ro &gt;= seqlen, "seqlen_ro must be &gt;= seqlen"
+    
+        assert (
+            cos.dtype == sin.dtype
+        ), f"cos and sin must have the same dtype, got {cos.dtype} and {sin.dtype}"
+        assert (
+&gt;           x.dtype == cos.dtype
+        ), f"Input and cos/sin must have the same dtype, got {x.dtype} and {cos.dtype}"
+E       AssertionError: Input and cos/sin must have the same dtype, got torch.float16 and torch.float32
+
+/usr/local/lib/python3.10/dist-packages/flash_attn/ops/triton/rotary.py:187: AssertionError</failure></testcase><testcase classname="" name="test_packed_and_incremental[global-None-gqa]" time="0.005"><failure message="AssertionError: Input and cos/sin must have the same dtype, got torch.float16 and torch.float32">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7a32c8726b60&gt;
+kv_heads = 2, mode = 'global', window = None
+
+    @pytest.mark.parametrize("kv_heads", [1, 2, 4], ids=["mqa", "gqa", "mha"])
+    @pytest.mark.parametrize("mode,window", [("global", None), ("all", 2)])
+    def test_packed_and_incremental(monkeypatch, kv_heads, mode, window):
+        monkeypatch.setattr(mpu.initialize, "_MPU_WORLD_SIZE", 1)
+        monkeypatch.setattr(mpu.initialize, "_MPU_RANK", 0)
+        monkeypatch.setattr(mpu.get_cuda_rng_tracker(), "fork", nullcontext)
+        torch.manual_seed(472)
+        args = _neox_args(
+            hidden_size=64, num_kv_heads=kv_heads, attention_k_eq_v=mode,
+            attention_config=[[["flash"], "all"]], sliding_window_width=window,
+            pos_emb="rotary", rotary_pct=0.5, use_qk_norm=True, use_v_norm=True,
+        )
+        init = torch.nn.init.xavier_uniform_
+        layer = ParallelSelfAttention(args, gpt2_attention_mask_func, init, init, 0,
+                                      rotary=True).cuda().half()
+        x = torch.randn(5, 1, 64, device="cuda", dtype=torch.float16) * 0.2
+&gt;       _assert_packed_matches_per_document(layer, x.requires_grad_(), atol=5e-3)
+
+/checkout/logs/attention_k_eq_v_testing/test_packed.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_packed_sequence_model.py:38: in _assert_packed_matches_per_document
+    packed = attention(hidden_states, mask, **_packed_kwargs(BOUNDARIES))[0]
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1511: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1520: in _call_impl
+    return forward_call(*args, **kwargs)
+megatron/model/transformer.py:1267: in forward
+    query_layer, key_layer = (
+megatron/model/transformer.py:1268: in &lt;genexpr&gt;
+    self.flash_apply_rotary_fn(
+/usr/local/lib/python3.10/dist-packages/flash_attn/layers/rotary.py:122: in apply_rotary_emb
+    return ApplyRotaryEmb.apply(
+/usr/local/lib/python3.10/dist-packages/torch/autograd/function.py:553: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+/usr/local/lib/python3.10/dist-packages/flash_attn/layers/rotary.py:48: in forward
+    out = apply_rotary(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[ 0.5762,  1.2324, -0.1398,  0.2318,  0.2556,  0.7051, -1.4736,
+           0.3008],
+         [ 0.9277, -1.097... 1.7529, -1.5420, -0.2603,
+          -1.0322]]], device='cuda:0', dtype=torch.float16,
+       grad_fn=&lt;CloneBackward0&gt;)
+cos = tensor([[ 1.0000,  1.0000,  1.0000,  1.0000],
+        [ 0.5403,  0.9950,  0.9999,  1.0000],
+        [-0.4161,  0.9801,  0.9998,  1.0000]], device='cuda:0')
+sin = tensor([[0.0000, 0.0000, 0.0000, 0.0000],
+        [0.8415, 0.0998, 0.0100, 0.0010],
+        [0.9093, 0.1987, 0.0200, 0.0020]], device='cuda:0')
+seqlen_offsets = 0
+cu_seqlens = tensor([0, 3, 5], device='cuda:0', dtype=torch.int32)
+max_seqlen = 3, interleaved = False, inplace = False, conjugate = False
+
+    def apply_rotary(
+        x: torch.Tensor,
+        cos: torch.Tensor,
+        sin: torch.Tensor,
+        seqlen_offsets: Union[int, torch.Tensor] = 0,
+        cu_seqlens: Optional[torch.Tensor] = None,
+        max_seqlen: Optional[int] = None,
+        interleaved=False,
+        inplace=False,
+        conjugate=False,
+    ) -&gt; torch.Tensor:
+        """
+        Arguments:
+            x: (batch, seqlen, nheads, headdim) if cu_seqlens is None
+                else (total_seqlen, nheads, headdim).
+            cos: (seqlen_ro, rotary_dim / 2)
+            sin: (seqlen_ro, rotary_dim / 2)
+            seqlen_offsets: integer or integer tensor of size (batch,)
+            cu_seqlens: (batch + 1,) or None
+            max_seqlen: int
+        Returns:
+            y: (batch, seqlen, nheads, headdim)
+        """
+        is_varlen = cu_seqlens is not None
+        if not is_varlen:
+            batch, seqlen, nheads, headdim = x.shape
+        else:
+            assert max_seqlen is not None, "If cu_seqlens is passed in, then max_seqlen must be passed"
+            total_seqlen, nheads, headdim = x.shape
+            batch_p_1 = cu_seqlens.shape[0]
+            batch = batch_p_1 - 1
+            seqlen = max_seqlen
+        seqlen_ro, rotary_dim = cos.shape
+        assert sin.shape == cos.shape
+        rotary_dim *= 2
+        assert rotary_dim &lt;= headdim, "rotary_dim must be &lt;= headdim"
+        assert headdim &lt;= 256, "Only support headdim &lt;= 256"
+        assert seqlen_ro &gt;= seqlen, "seqlen_ro must be &gt;= seqlen"
+    
+        assert (
+            cos.dtype == sin.dtype
+        ), f"cos and sin must have the same dtype, got {cos.dtype} and {sin.dtype}"
+        assert (
+&gt;           x.dtype == cos.dtype
+        ), f"Input and cos/sin must have the same dtype, got {x.dtype} and {cos.dtype}"
+E       AssertionError: Input and cos/sin must have the same dtype, got torch.float16 and torch.float32
+
+/usr/local/lib/python3.10/dist-packages/flash_attn/ops/triton/rotary.py:187: AssertionError</failure></testcase><testcase classname="" name="test_packed_and_incremental[global-None-mha]" time="0.006"><failure message="AssertionError: Input and cos/sin must have the same dtype, got torch.float16 and torch.float32">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7a32c8969900&gt;
+kv_heads = 4, mode = 'global', window = None
+
+    @pytest.mark.parametrize("kv_heads", [1, 2, 4], ids=["mqa", "gqa", "mha"])
+    @pytest.mark.parametrize("mode,window", [("global", None), ("all", 2)])
+    def test_packed_and_incremental(monkeypatch, kv_heads, mode, window):
+        monkeypatch.setattr(mpu.initialize, "_MPU_WORLD_SIZE", 1)
+        monkeypatch.setattr(mpu.initialize, "_MPU_RANK", 0)
+        monkeypatch.setattr(mpu.get_cuda_rng_tracker(), "fork", nullcontext)
+        torch.manual_seed(472)
+        args = _neox_args(
+            hidden_size=64, num_kv_heads=kv_heads, attention_k_eq_v=mode,
+            attention_config=[[["flash"], "all"]], sliding_window_width=window,
+            pos_emb="rotary", rotary_pct=0.5, use_qk_norm=True, use_v_norm=True,
+        )
+        init = torch.nn.init.xavier_uniform_
+        layer = ParallelSelfAttention(args, gpt2_attention_mask_func, init, init, 0,
+                                      rotary=True).cuda().half()
+        x = torch.randn(5, 1, 64, device="cuda", dtype=torch.float16) * 0.2
+&gt;       _assert_packed_matches_per_document(layer, x.requires_grad_(), atol=5e-3)
+
+/checkout/logs/attention_k_eq_v_testing/test_packed.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_packed_sequence_model.py:38: in _assert_packed_matches_per_document
+    packed = attention(hidden_states, mask, **_packed_kwargs(BOUNDARIES))[0]
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1511: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1520: in _call_impl
+    return forward_call(*args, **kwargs)
+megatron/model/transformer.py:1267: in forward
+    query_layer, key_layer = (
+megatron/model/transformer.py:1268: in &lt;genexpr&gt;
+    self.flash_apply_rotary_fn(
+/usr/local/lib/python3.10/dist-packages/flash_attn/layers/rotary.py:122: in apply_rotary_emb
+    return ApplyRotaryEmb.apply(
+/usr/local/lib/python3.10/dist-packages/torch/autograd/function.py:553: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+/usr/local/lib/python3.10/dist-packages/flash_attn/layers/rotary.py:48: in forward
+    out = apply_rotary(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[ 0.5762,  1.2324, -0.1394,  0.2316,  0.2556,  0.7056, -1.4736,
+           0.3003],
+         [ 0.0162, -0.505...-0.1494,  0.6865, -1.5244,
+           0.2578]]], device='cuda:0', dtype=torch.float16,
+       grad_fn=&lt;CloneBackward0&gt;)
+cos = tensor([[ 1.0000,  1.0000,  1.0000,  1.0000],
+        [ 0.5403,  0.9950,  0.9999,  1.0000],
+        [-0.4161,  0.9801,  0.9998,  1.0000]], device='cuda:0')
+sin = tensor([[0.0000, 0.0000, 0.0000, 0.0000],
+        [0.8415, 0.0998, 0.0100, 0.0010],
+        [0.9093, 0.1987, 0.0200, 0.0020]], device='cuda:0')
+seqlen_offsets = 0
+cu_seqlens = tensor([0, 3, 5], device='cuda:0', dtype=torch.int32)
+max_seqlen = 3, interleaved = False, inplace = False, conjugate = False
+
+    def apply_rotary(
+        x: torch.Tensor,
+        cos: torch.Tensor,
+        sin: torch.Tensor,
+        seqlen_offsets: Union[int, torch.Tensor] = 0,
+        cu_seqlens: Optional[torch.Tensor] = None,
+        max_seqlen: Optional[int] = None,
+        interleaved=False,
+        inplace=False,
+        conjugate=False,
+    ) -&gt; torch.Tensor:
+        """
+        Arguments:
+            x: (batch, seqlen, nheads, headdim) if cu_seqlens is None
+                else (total_seqlen, nheads, headdim).
+            cos: (seqlen_ro, rotary_dim / 2)
+            sin: (seqlen_ro, rotary_dim / 2)
+            seqlen_offsets: integer or integer tensor of size (batch,)
+            cu_seqlens: (batch + 1,) or None
+            max_seqlen: int
+        Returns:
+            y: (batch, seqlen, nheads, headdim)
+        """
+        is_varlen = cu_seqlens is not None
+        if not is_varlen:
+            batch, seqlen, nheads, headdim = x.shape
+        else:
+            assert max_seqlen is not None, "If cu_seqlens is passed in, then max_seqlen must be passed"
+            total_seqlen, nheads, headdim = x.shape
+            batch_p_1 = cu_seqlens.shape[0]
+            batch = batch_p_1 - 1
+            seqlen = max_seqlen
+        seqlen_ro, rotary_dim = cos.shape
+        assert sin.shape == cos.shape
+        rotary_dim *= 2
+        assert rotary_dim &lt;= headdim, "rotary_dim must be &lt;= headdim"
+        assert headdim &lt;= 256, "Only support headdim &lt;= 256"
+        assert seqlen_ro &gt;= seqlen, "seqlen_ro must be &gt;= seqlen"
+    
+        assert (
+            cos.dtype == sin.dtype
+        ), f"cos and sin must have the same dtype, got {cos.dtype} and {sin.dtype}"
+        assert (
+&gt;           x.dtype == cos.dtype
+        ), f"Input and cos/sin must have the same dtype, got {x.dtype} and {cos.dtype}"
+E       AssertionError: Input and cos/sin must have the same dtype, got torch.float16 and torch.float32
+
+/usr/local/lib/python3.10/dist-packages/flash_attn/ops/triton/rotary.py:187: AssertionError</failure></testcase><testcase classname="" name="test_packed_and_incremental[all-2-mqa]" time="0.006"><failure message="AssertionError: Input and cos/sin must have the same dtype, got torch.float16 and torch.float32">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7a32c8727730&gt;
+kv_heads = 1, mode = 'all', window = 2
+
+    @pytest.mark.parametrize("kv_heads", [1, 2, 4], ids=["mqa", "gqa", "mha"])
+    @pytest.mark.parametrize("mode,window", [("global", None), ("all", 2)])
+    def test_packed_and_incremental(monkeypatch, kv_heads, mode, window):
+        monkeypatch.setattr(mpu.initialize, "_MPU_WORLD_SIZE", 1)
+        monkeypatch.setattr(mpu.initialize, "_MPU_RANK", 0)
+        monkeypatch.setattr(mpu.get_cuda_rng_tracker(), "fork", nullcontext)
+        torch.manual_seed(472)
+        args = _neox_args(
+            hidden_size=64, num_kv_heads=kv_heads, attention_k_eq_v=mode,
+            attention_config=[[["flash"], "all"]], sliding_window_width=window,
+            pos_emb="rotary", rotary_pct=0.5, use_qk_norm=True, use_v_norm=True,
+        )
+        init = torch.nn.init.xavier_uniform_
+        layer = ParallelSelfAttention(args, gpt2_attention_mask_func, init, init, 0,
+                                      rotary=True).cuda().half()
+        x = torch.randn(5, 1, 64, device="cuda", dtype=torch.float16) * 0.2
+&gt;       _assert_packed_matches_per_document(layer, x.requires_grad_(), atol=5e-3)
+
+/checkout/logs/attention_k_eq_v_testing/test_packed.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_packed_sequence_model.py:38: in _assert_packed_matches_per_document
+    packed = attention(hidden_states, mask, **_packed_kwargs(BOUNDARIES))[0]
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1511: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1520: in _call_impl
+    return forward_call(*args, **kwargs)
+megatron/model/transformer.py:1267: in forward
+    query_layer, key_layer = (
+megatron/model/transformer.py:1268: in &lt;genexpr&gt;
+    self.flash_apply_rotary_fn(
+/usr/local/lib/python3.10/dist-packages/flash_attn/layers/rotary.py:122: in apply_rotary_emb
+    return ApplyRotaryEmb.apply(
+/usr/local/lib/python3.10/dist-packages/torch/autograd/function.py:553: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+/usr/local/lib/python3.10/dist-packages/flash_attn/layers/rotary.py:48: in forward
+    out = apply_rotary(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[ 0.5767,  1.2324, -0.1394,  0.2318,  0.2559,  0.7051, -1.4736,
+           0.3003],
+         [ 0.9272, -1.098... 1.7529, -1.5430, -0.2600,
+          -1.0322]]], device='cuda:0', dtype=torch.float16,
+       grad_fn=&lt;CloneBackward0&gt;)
+cos = tensor([[ 1.0000,  1.0000,  1.0000,  1.0000],
+        [ 0.5403,  0.9950,  0.9999,  1.0000],
+        [-0.4161,  0.9801,  0.9998,  1.0000]], device='cuda:0')
+sin = tensor([[0.0000, 0.0000, 0.0000, 0.0000],
+        [0.8415, 0.0998, 0.0100, 0.0010],
+        [0.9093, 0.1987, 0.0200, 0.0020]], device='cuda:0')
+seqlen_offsets = 0
+cu_seqlens = tensor([0, 3, 5], device='cuda:0', dtype=torch.int32)
+max_seqlen = 3, interleaved = False, inplace = False, conjugate = False
+
+    def apply_rotary(
+        x: torch.Tensor,
+        cos: torch.Tensor,
+        sin: torch.Tensor,
+        seqlen_offsets: Union[int, torch.Tensor] = 0,
+        cu_seqlens: Optional[torch.Tensor] = None,
+        max_seqlen: Optional[int] = None,
+        interleaved=False,
+        inplace=False,
+        conjugate=False,
+    ) -&gt; torch.Tensor:
+        """
+        Arguments:
+            x: (batch, seqlen, nheads, headdim) if cu_seqlens is None
+                else (total_seqlen, nheads, headdim).
+            cos: (seqlen_ro, rotary_dim / 2)
+            sin: (seqlen_ro, rotary_dim / 2)
+            seqlen_offsets: integer or integer tensor of size (batch,)
+            cu_seqlens: (batch + 1,) or None
+            max_seqlen: int
+        Returns:
+            y: (batch, seqlen, nheads, headdim)
+        """
+        is_varlen = cu_seqlens is not None
+        if not is_varlen:
+            batch, seqlen, nheads, headdim = x.shape
+        else:
+            assert max_seqlen is not None, "If cu_seqlens is passed in, then max_seqlen must be passed"
+            total_seqlen, nheads, headdim = x.shape
+            batch_p_1 = cu_seqlens.shape[0]
+            batch = batch_p_1 - 1
+            seqlen = max_seqlen
+        seqlen_ro, rotary_dim = cos.shape
+        assert sin.shape == cos.shape
+        rotary_dim *= 2
+        assert rotary_dim &lt;= headdim, "rotary_dim must be &lt;= headdim"
+        assert headdim &lt;= 256, "Only support headdim &lt;= 256"
+        assert seqlen_ro &gt;= seqlen, "seqlen_ro must be &gt;= seqlen"
+    
+        assert (
+            cos.dtype == sin.dtype
+        ), f"cos and sin must have the same dtype, got {cos.dtype} and {sin.dtype}"
+        assert (
+&gt;           x.dtype == cos.dtype
+        ), f"Input and cos/sin must have the same dtype, got {x.dtype} and {cos.dtype}"
+E       AssertionError: Input and cos/sin must have the same dtype, got torch.float16 and torch.float32
+
+/usr/local/lib/python3.10/dist-packages/flash_attn/ops/triton/rotary.py:187: AssertionError</failure></testcase><testcase classname="" name="test_packed_and_incremental[all-2-gqa]" time="0.006"><failure message="AssertionError: Input and cos/sin must have the same dtype, got torch.float16 and torch.float32">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7a32c896a710&gt;
+kv_heads = 2, mode = 'all', window = 2
+
+    @pytest.mark.parametrize("kv_heads", [1, 2, 4], ids=["mqa", "gqa", "mha"])
+    @pytest.mark.parametrize("mode,window", [("global", None), ("all", 2)])
+    def test_packed_and_incremental(monkeypatch, kv_heads, mode, window):
+        monkeypatch.setattr(mpu.initialize, "_MPU_WORLD_SIZE", 1)
+        monkeypatch.setattr(mpu.initialize, "_MPU_RANK", 0)
+        monkeypatch.setattr(mpu.get_cuda_rng_tracker(), "fork", nullcontext)
+        torch.manual_seed(472)
+        args = _neox_args(
+            hidden_size=64, num_kv_heads=kv_heads, attention_k_eq_v=mode,
+            attention_config=[[["flash"], "all"]], sliding_window_width=window,
+            pos_emb="rotary", rotary_pct=0.5, use_qk_norm=True, use_v_norm=True,
+        )
+        init = torch.nn.init.xavier_uniform_
+        layer = ParallelSelfAttention(args, gpt2_attention_mask_func, init, init, 0,
+                                      rotary=True).cuda().half()
+        x = torch.randn(5, 1, 64, device="cuda", dtype=torch.float16) * 0.2
+&gt;       _assert_packed_matches_per_document(layer, x.requires_grad_(), atol=5e-3)
+
+/checkout/logs/attention_k_eq_v_testing/test_packed.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_packed_sequence_model.py:38: in _assert_packed_matches_per_document
+    packed = attention(hidden_states, mask, **_packed_kwargs(BOUNDARIES))[0]
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1511: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1520: in _call_impl
+    return forward_call(*args, **kwargs)
+megatron/model/transformer.py:1267: in forward
+    query_layer, key_layer = (
+megatron/model/transformer.py:1268: in &lt;genexpr&gt;
+    self.flash_apply_rotary_fn(
+/usr/local/lib/python3.10/dist-packages/flash_attn/layers/rotary.py:122: in apply_rotary_emb
+    return ApplyRotaryEmb.apply(
+/usr/local/lib/python3.10/dist-packages/torch/autograd/function.py:553: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+/usr/local/lib/python3.10/dist-packages/flash_attn/layers/rotary.py:48: in forward
+    out = apply_rotary(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[ 0.5762,  1.2324, -0.1398,  0.2318,  0.2556,  0.7051, -1.4736,
+           0.3008],
+         [ 0.9277, -1.097... 1.7529, -1.5420, -0.2603,
+          -1.0322]]], device='cuda:0', dtype=torch.float16,
+       grad_fn=&lt;CloneBackward0&gt;)
+cos = tensor([[ 1.0000,  1.0000,  1.0000,  1.0000],
+        [ 0.5403,  0.9950,  0.9999,  1.0000],
+        [-0.4161,  0.9801,  0.9998,  1.0000]], device='cuda:0')
+sin = tensor([[0.0000, 0.0000, 0.0000, 0.0000],
+        [0.8415, 0.0998, 0.0100, 0.0010],
+        [0.9093, 0.1987, 0.0200, 0.0020]], device='cuda:0')
+seqlen_offsets = 0
+cu_seqlens = tensor([0, 3, 5], device='cuda:0', dtype=torch.int32)
+max_seqlen = 3, interleaved = False, inplace = False, conjugate = False
+
+    def apply_rotary(
+        x: torch.Tensor,
+        cos: torch.Tensor,
+        sin: torch.Tensor,
+        seqlen_offsets: Union[int, torch.Tensor] = 0,
+        cu_seqlens: Optional[torch.Tensor] = None,
+        max_seqlen: Optional[int] = None,
+        interleaved=False,
+        inplace=False,
+        conjugate=False,
+    ) -&gt; torch.Tensor:
+        """
+        Arguments:
+            x: (batch, seqlen, nheads, headdim) if cu_seqlens is None
+                else (total_seqlen, nheads, headdim).
+            cos: (seqlen_ro, rotary_dim / 2)
+            sin: (seqlen_ro, rotary_dim / 2)
+            seqlen_offsets: integer or integer tensor of size (batch,)
+            cu_seqlens: (batch + 1,) or None
+            max_seqlen: int
+        Returns:
+            y: (batch, seqlen, nheads, headdim)
+        """
+        is_varlen = cu_seqlens is not None
+        if not is_varlen:
+            batch, seqlen, nheads, headdim = x.shape
+        else:
+            assert max_seqlen is not None, "If cu_seqlens is passed in, then max_seqlen must be passed"
+            total_seqlen, nheads, headdim = x.shape
+            batch_p_1 = cu_seqlens.shape[0]
+            batch = batch_p_1 - 1
+            seqlen = max_seqlen
+        seqlen_ro, rotary_dim = cos.shape
+        assert sin.shape == cos.shape
+        rotary_dim *= 2
+        assert rotary_dim &lt;= headdim, "rotary_dim must be &lt;= headdim"
+        assert headdim &lt;= 256, "Only support headdim &lt;= 256"
+        assert seqlen_ro &gt;= seqlen, "seqlen_ro must be &gt;= seqlen"
+    
+        assert (
+            cos.dtype == sin.dtype
+        ), f"cos and sin must have the same dtype, got {cos.dtype} and {sin.dtype}"
+        assert (
+&gt;           x.dtype == cos.dtype
+        ), f"Input and cos/sin must have the same dtype, got {x.dtype} and {cos.dtype}"
+E       AssertionError: Input and cos/sin must have the same dtype, got torch.float16 and torch.float32
+
+/usr/local/lib/python3.10/dist-packages/flash_attn/ops/triton/rotary.py:187: AssertionError</failure></testcase><testcase classname="" name="test_packed_and_incremental[all-2-mha]" time="0.006"><failure message="AssertionError: Input and cos/sin must have the same dtype, got torch.float16 and torch.float32">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7a32c86e2c20&gt;
+kv_heads = 4, mode = 'all', window = 2
+
+    @pytest.mark.parametrize("kv_heads", [1, 2, 4], ids=["mqa", "gqa", "mha"])
+    @pytest.mark.parametrize("mode,window", [("global", None), ("all", 2)])
+    def test_packed_and_incremental(monkeypatch, kv_heads, mode, window):
+        monkeypatch.setattr(mpu.initialize, "_MPU_WORLD_SIZE", 1)
+        monkeypatch.setattr(mpu.initialize, "_MPU_RANK", 0)
+        monkeypatch.setattr(mpu.get_cuda_rng_tracker(), "fork", nullcontext)
+        torch.manual_seed(472)
+        args = _neox_args(
+            hidden_size=64, num_kv_heads=kv_heads, attention_k_eq_v=mode,
+            attention_config=[[["flash"], "all"]], sliding_window_width=window,
+            pos_emb="rotary", rotary_pct=0.5, use_qk_norm=True, use_v_norm=True,
+        )
+        init = torch.nn.init.xavier_uniform_
+        layer = ParallelSelfAttention(args, gpt2_attention_mask_func, init, init, 0,
+                                      rotary=True).cuda().half()
+        x = torch.randn(5, 1, 64, device="cuda", dtype=torch.float16) * 0.2
+&gt;       _assert_packed_matches_per_document(layer, x.requires_grad_(), atol=5e-3)
+
+/checkout/logs/attention_k_eq_v_testing/test_packed.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/test_packed_sequence_model.py:38: in _assert_packed_matches_per_document
+    packed = attention(hidden_states, mask, **_packed_kwargs(BOUNDARIES))[0]
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1511: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+/usr/local/lib/python3.10/dist-packages/torch/nn/modules/module.py:1520: in _call_impl
+    return forward_call(*args, **kwargs)
+megatron/model/transformer.py:1267: in forward
+    query_layer, key_layer = (
+megatron/model/transformer.py:1268: in &lt;genexpr&gt;
+    self.flash_apply_rotary_fn(
+/usr/local/lib/python3.10/dist-packages/flash_attn/layers/rotary.py:122: in apply_rotary_emb
+    return ApplyRotaryEmb.apply(
+/usr/local/lib/python3.10/dist-packages/torch/autograd/function.py:553: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+/usr/local/lib/python3.10/dist-packages/flash_attn/layers/rotary.py:48: in forward
+    out = apply_rotary(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[ 0.5762,  1.2324, -0.1394,  0.2316,  0.2556,  0.7056, -1.4736,
+           0.3003],
+         [ 0.0162, -0.505...-0.1494,  0.6865, -1.5244,
+           0.2578]]], device='cuda:0', dtype=torch.float16,
+       grad_fn=&lt;CloneBackward0&gt;)
+cos = tensor([[ 1.0000,  1.0000,  1.0000,  1.0000],
+        [ 0.5403,  0.9950,  0.9999,  1.0000],
+        [-0.4161,  0.9801,  0.9998,  1.0000]], device='cuda:0')
+sin = tensor([[0.0000, 0.0000, 0.0000, 0.0000],
+        [0.8415, 0.0998, 0.0100, 0.0010],
+        [0.9093, 0.1987, 0.0200, 0.0020]], device='cuda:0')
+seqlen_offsets = 0
+cu_seqlens = tensor([0, 3, 5], device='cuda:0', dtype=torch.int32)
+max_seqlen = 3, interleaved = False, inplace = False, conjugate = False
+
+    def apply_rotary(
+        x: torch.Tensor,
+        cos: torch.Tensor,
+        sin: torch.Tensor,
+        seqlen_offsets: Union[int, torch.Tensor] = 0,
+        cu_seqlens: Optional[torch.Tensor] = None,
+        max_seqlen: Optional[int] = None,
+        interleaved=False,
+        inplace=False,
+        conjugate=False,
+    ) -&gt; torch.Tensor:
+        """
+        Arguments:
+            x: (batch, seqlen, nheads, headdim) if cu_seqlens is None
+                else (total_seqlen, nheads, headdim).
+            cos: (seqlen_ro, rotary_dim / 2)
+            sin: (seqlen_ro, rotary_dim / 2)
+            seqlen_offsets: integer or integer tensor of size (batch,)
+            cu_seqlens: (batch + 1,) or None
+            max_seqlen: int
+        Returns:
+            y: (batch, seqlen, nheads, headdim)
+        """
+        is_varlen = cu_seqlens is not None
+        if not is_varlen:
+            batch, seqlen, nheads, headdim = x.shape
+        else:
+            assert max_seqlen is not None, "If cu_seqlens is passed in, then max_seqlen must be passed"
+            total_seqlen, nheads, headdim = x.shape
+            batch_p_1 = cu_seqlens.shape[0]
+            batch = batch_p_1 - 1
+            seqlen = max_seqlen
+        seqlen_ro, rotary_dim = cos.shape
+        assert sin.shape == cos.shape
+        rotary_dim *= 2
+        assert rotary_dim &lt;= headdim, "rotary_dim must be &lt;= headdim"
+        assert headdim &lt;= 256, "Only support headdim &lt;= 256"
+        assert seqlen_ro &gt;= seqlen, "seqlen_ro must be &gt;= seqlen"
+    
+        assert (
+            cos.dtype == sin.dtype
+        ), f"cos and sin must have the same dtype, got {cos.dtype} and {sin.dtype}"
+        assert (
+&gt;           x.dtype == cos.dtype
+        ), f"Input and cos/sin must have the same dtype, got {x.dtype} and {cos.dtype}"
+E       AssertionError: Input and cos/sin must have the same dtype, got torch.float16 and torch.float32
+
+/usr/local/lib/python3.10/dist-packages/flash_attn/ops/triton/rotary.py:187: AssertionError</failure></testcase></testsuite></testsuites>

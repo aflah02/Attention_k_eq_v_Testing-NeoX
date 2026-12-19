@@ -1,0 +1,181 @@
+diff --git a/megatron/checkpointing.py b/megatron/checkpointing.py
+index 177627c..f11601f 100644
+--- a/megatron/checkpointing.py
++++ b/megatron/checkpointing.py
+@@ -209,6 +209,7 @@ def save_ds_checkpoint(iteration, model, neox_args):
+             "num_layers": neox_args.num_layers,
+             "hidden_size": neox_args.hidden_size,
+             "num_attention_heads": neox_args.num_attention_heads,
++            "attention_k_eq_v": neox_args.attention_k_eq_v,
+             "residual_stream_multiplier": neox_args.residual_stream_multiplier,
+             "residual_branch_multiplier": neox_args.residual_branch_multiplier,
+             "max_position_embeddings": neox_args.max_position_embeddings,
+diff --git a/tests/unit/test_attention_k_eq_v.py b/tests/unit/test_attention_k_eq_v.py
+index bd28075..556ca1e 100644
+--- a/tests/unit/test_attention_k_eq_v.py
++++ b/tests/unit/test_attention_k_eq_v.py
+@@ -17,11 +17,13 @@
+ import math
+ from contextlib import nullcontext
+ from types import SimpleNamespace
++from unittest.mock import Mock
+ 
+ import pytest
+ import torch
+ 
+ from megatron import mpu
++from megatron.checkpointing import check_checkpoint_args, save_ds_checkpoint
+ from megatron.model.gpt2_model import gpt2_attention_mask_func
+ from megatron.model.transformer import ParallelSelfAttention
+ from megatron.neox_arguments import NeoXArgs
+@@ -71,6 +73,26 @@ def test_rejects_unsupported_configs(overrides, message):
+         _neox_args(**{"attention_k_eq_v": "all", **overrides})
+ 
+ 
++@pytest.mark.parametrize(
++    ("mode", "other_mode"), [("none", "all"), ("global", "all"), ("all", "none")]
++)
++def test_checkpoint_saves_attention_k_eq_v(monkeypatch, mode, other_mode):
++    monkeypatch.setattr(torch.distributed, "get_rank", lambda: 0)
++    model = Mock()
++    args = _neox_args(attention_k_eq_v=mode, no_save_rng=True)
++    save_ds_checkpoint(1, model, args)
++
++    saved_args = model.save_checkpoint.call_args.kwargs["client_state"]["args"]
++    assert saved_args["attention_k_eq_v"] == mode
++    check_checkpoint_args(args, saved_args)
++    other_args = _neox_args(attention_k_eq_v=other_mode)
++    with pytest.raises(AssertionError, match="attention_k_eq_v"):
++        check_checkpoint_args(other_args, saved_args)
++
++    del saved_args["attention_k_eq_v"]  # Older checkpoints omit this field.
++    check_checkpoint_args(other_args, saved_args)
++
++
+ @pytest.fixture
+ def make_attention(monkeypatch):
+     monkeypatch.setattr(mpu.initialize, "_MPU_WORLD_SIZE", 1)
+@@ -247,3 +269,44 @@ def test_hf_export_rejects_keys_as_values():
+     config = {"attention-k-eq-v": "all", "use-bias-in-attn-linear": "none"}
+     with pytest.raises(NotImplementedError, match="attention_k_eq_v"):
+         convert_neox_to_hf.create_config(config, architecture="llama")
++
++
++@pytest.mark.parametrize("architecture", ["neox", "llama", "mistral"])
++@pytest.mark.parametrize(
++    ("sequential", "saved_mode", "overrides"),
++    [(True, "all", {}), (False, "global", {"attention-k-eq-v": "none"})],
++    ids=["sequential-omitted", "pipeline-explicit-none"],
++)
++def test_hf_export_checks_saved_mode(
++    tmp_path, architecture, sequential, saved_mode, overrides
++):
++    # A compact projection with two KV heads has the same width as a regular
++    # projection with one KV head. The YAML alone cannot distinguish them.
++    config = {
++        "num-layers": 1,
++        "hidden-size": HIDDEN,
++        "num-attention-heads": HEADS,
++        "num-kv-heads": 1,
++        "max-position-embeddings": SEQ,
++        "model-parallel-size": 1,
++        "tokenizer-type": "CharLevelTokenizer",
++        "use-bias-in-attn-linear": "none",
++        "norm": "layernorm" if architecture == "neox" else "rmsnorm",
++        **overrides,
++    }
++    torch.save(
++        {"args": {"attention_k_eq_v": saved_mode}},
++        tmp_path / "mp_rank_00_model_states.pt",
++    )
++    if not sequential:
++        torch.save({}, tmp_path / "layer_00-model_00-model_states.pt")
++
++    error = rf"checkpoint specifies attention_k_eq_v='{saved_mode}'.*'{architecture}'"
++    with pytest.raises(NotImplementedError, match=error):
++        convert_neox_to_hf.convert(
++            tmp_path,
++            config,
++            tmp_path / "hf",
++            sequential=sequential,
++            architecture=architecture,
++        )
+diff --git a/tools/ckpts/convert_neox_to_hf.py b/tools/ckpts/convert_neox_to_hf.py
+index a97ef75..4a7e4a6 100644
+--- a/tools/ckpts/convert_neox_to_hf.py
++++ b/tools/ckpts/convert_neox_to_hf.py
+@@ -281,6 +281,15 @@ def get_key(loaded_config, key, default=None):
+             return default
+ 
+ 
++def _check_attention_k_eq_v(settings, architecture, source):
++    mode = get_key(settings, "attention_k_eq_v", "none")
++    if mode != "none":
++        raise NotImplementedError(
++            f"The {source} specifies attention_k_eq_v={mode!r}. "
++            f"The '{architecture}' export requires a separate V projection."
++        )
++
++
+ def create_config(neox_config, architecture="neox", is_rm=False, pad_token_id=-1):
+     """take in a loaded yaml from NeoX and assign relevant values to HF config.
+     Returns: GPTNeoXConfig() object
+@@ -330,13 +339,7 @@ def create_config(neox_config, architecture="neox", is_rm=False, pad_token_id=-1
+             f"activation='squared_relu' cannot be exported to {architecture}: its "
+             "Hugging Face MLP is gated. Export with --architecture neox instead."
+         )
+-    attention_k_eq_v = get_key(neox_config, "attention_k_eq_v", "none")
+-    if attention_k_eq_v != "none":
+-        raise NotImplementedError(
+-            f"attention_k_eq_v={attention_k_eq_v!r} cannot be exported to "
+-            f"'{architecture}': its HF attention layers always project V, and the "
+-            "NeoX checkpoint has no V weights on layers that reuse keys as values."
+-        )
++    _check_attention_k_eq_v(neox_config, architecture, "configuration")
+ 
+     def gated_ffn_size(neox_config):
+         # The width of the gated MLP that NeoX builds (see ParallelMLP)
+@@ -593,6 +596,24 @@ def convert(
+         loaded_config, architecture=architecture, is_rm=is_rm, pad_token_id=pad_token_id
+     )
+ 
++    mp_partitions = get_key(loaded_config, "model-parallel-size")
++    # Sequential ranks contain the whole model. Pipeline ranks load one layer at a time.
++    loaded_tp_ranks = load_partitions(
++        input_checkpoint_path, mp_partitions, layer_idx=0, sequential=sequential
++    )
++    if sequential:
++        for state in loaded_tp_ranks:
++            _check_attention_k_eq_v(state.get("args") or {}, architecture, "checkpoint")
++    else:
++        # The DeepSpeed rank file holds the client state for pipeline models.
++        # Checkpoints distributed as layer weights alone omit this file.
++        rank_file = os.path.join(input_checkpoint_path, "mp_rank_00_model_states.pt")
++        if os.path.isfile(rank_file):
++            saved_args = torch.load(
++                rank_file, map_location="meta", weights_only=False
++            ).get("args")
++            _check_attention_k_eq_v(saved_args or {}, architecture, "checkpoint")
++
+     if not is_rm:
+         hf_model = AutoModelForCausalLM.from_config(hf_config)
+     else:
+@@ -620,18 +641,8 @@ def convert(
+     print(f"Saving model into {precision} precision...")
+     hf_model.to(dtype=name_to_dtype[precision])
+ 
+-    mp_partitions = get_key(loaded_config, "model-parallel-size")
+     gpt_j_residual = get_key(loaded_config, "gpt-j-residual", False)
+ 
+-    # Sequential saves all model states from an MP rank in one file.
+-    # so we only load the MP ranks only once and index into them with get_state().
+-    # for the pipeline-parallel case (pipeline-parallel-size >= 1),
+-    # we must load the correct layer's states at each step.
+-    # (this does mean that less memory is required for PP conversion.)
+-    loaded_tp_ranks = load_partitions(
+-        input_checkpoint_path, mp_partitions, layer_idx=0, sequential=sequential
+-    )
+-
+     ### Embedding layer ###
+     # Embedding is layer idx 0
+     if architecture == "neox":

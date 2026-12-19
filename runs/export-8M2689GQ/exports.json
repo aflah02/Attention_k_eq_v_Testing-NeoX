@@ -1,0 +1,250 @@
+[
+  {
+    "layout": "sequential",
+    "mode": "all",
+    "target": "llama",
+    "case": "matching",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 2,
+    "exported": false,
+    "error": "NotImplementedError: The configuration specifies attention_k_eq_v='all'. The 'llama' export requires a separate V projection."
+  },
+  {
+    "layout": "sequential",
+    "mode": "all",
+    "target": "llama",
+    "case": "omitted",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 2,
+    "exported": false,
+    "error": "NotImplementedError: The checkpoint specifies attention_k_eq_v='all'. The 'llama' export requires a separate V projection."
+  },
+  {
+    "layout": "sequential",
+    "mode": "all",
+    "target": "llama",
+    "case": "stale_mqa",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 1,
+    "exported": false,
+    "error": "NotImplementedError: The checkpoint specifies attention_k_eq_v='all'. The 'llama' export requires a separate V projection."
+  },
+  {
+    "layout": "sequential",
+    "mode": "all",
+    "target": "llama",
+    "case": "explicit_none_mqa",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 1,
+    "exported": false,
+    "error": "NotImplementedError: The checkpoint specifies attention_k_eq_v='all'. The 'llama' export requires a separate V projection."
+  },
+  {
+    "layout": "sequential",
+    "mode": "all",
+    "target": "mistral",
+    "case": "matching",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 2,
+    "exported": false,
+    "error": "NotImplementedError: The configuration specifies attention_k_eq_v='all'. The 'mistral' export requires a separate V projection."
+  },
+  {
+    "layout": "sequential",
+    "mode": "all",
+    "target": "mistral",
+    "case": "omitted",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 2,
+    "exported": false,
+    "error": "NotImplementedError: The checkpoint specifies attention_k_eq_v='all'. The 'mistral' export requires a separate V projection."
+  },
+  {
+    "layout": "sequential",
+    "mode": "all",
+    "target": "mistral",
+    "case": "stale_mqa",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 1,
+    "exported": false,
+    "error": "NotImplementedError: The checkpoint specifies attention_k_eq_v='all'. The 'mistral' export requires a separate V projection."
+  },
+  {
+    "layout": "sequential",
+    "mode": "all",
+    "target": "mistral",
+    "case": "explicit_none_mqa",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 1,
+    "exported": false,
+    "error": "NotImplementedError: The checkpoint specifies attention_k_eq_v='all'. The 'mistral' export requires a separate V projection."
+  },
+  {
+    "layout": "sequential",
+    "mode": "none",
+    "target": "llama",
+    "case": "matching",
+    "source_kv_heads": 1,
+    "requested_kv_heads": 1,
+    "exported": true,
+    "logits": 6144,
+    "max_logit_delta": 2.384185791015625e-07
+  },
+  {
+    "layout": "sequential",
+    "mode": "none",
+    "target": "llama",
+    "case": "legacy",
+    "source_kv_heads": 1,
+    "requested_kv_heads": 1,
+    "exported": true,
+    "logits": 6144,
+    "max_logit_delta": 2.384185791015625e-07
+  },
+  {
+    "layout": "sequential",
+    "mode": "none",
+    "target": "mistral",
+    "case": "matching",
+    "source_kv_heads": 1,
+    "requested_kv_heads": 1,
+    "exported": true,
+    "logits": 6144,
+    "max_logit_delta": 2.384185791015625e-07
+  },
+  {
+    "layout": "sequential",
+    "mode": "none",
+    "target": "mistral",
+    "case": "legacy",
+    "source_kv_heads": 1,
+    "requested_kv_heads": 1,
+    "exported": true,
+    "logits": 6144,
+    "max_logit_delta": 2.384185791015625e-07
+  },
+  {
+    "layout": "pipeline",
+    "mode": "all",
+    "target": "llama",
+    "case": "matching",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 2,
+    "exported": false,
+    "error": "NotImplementedError: The configuration specifies attention_k_eq_v='all'. The 'llama' export requires a separate V projection."
+  },
+  {
+    "layout": "pipeline",
+    "mode": "all",
+    "target": "llama",
+    "case": "omitted",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 2,
+    "exported": false,
+    "error": "NotImplementedError: The checkpoint specifies attention_k_eq_v='all'. The 'llama' export requires a separate V projection."
+  },
+  {
+    "layout": "pipeline",
+    "mode": "all",
+    "target": "llama",
+    "case": "stale_mqa",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 1,
+    "exported": false,
+    "error": "NotImplementedError: The checkpoint specifies attention_k_eq_v='all'. The 'llama' export requires a separate V projection."
+  },
+  {
+    "layout": "pipeline",
+    "mode": "all",
+    "target": "llama",
+    "case": "explicit_none_mqa",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 1,
+    "exported": false,
+    "error": "NotImplementedError: The checkpoint specifies attention_k_eq_v='all'. The 'llama' export requires a separate V projection."
+  },
+  {
+    "layout": "pipeline",
+    "mode": "all",
+    "target": "mistral",
+    "case": "matching",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 2,
+    "exported": false,
+    "error": "NotImplementedError: The configuration specifies attention_k_eq_v='all'. The 'mistral' export requires a separate V projection."
+  },
+  {
+    "layout": "pipeline",
+    "mode": "all",
+    "target": "mistral",
+    "case": "omitted",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 2,
+    "exported": false,
+    "error": "NotImplementedError: The checkpoint specifies attention_k_eq_v='all'. The 'mistral' export requires a separate V projection."
+  },
+  {
+    "layout": "pipeline",
+    "mode": "all",
+    "target": "mistral",
+    "case": "stale_mqa",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 1,
+    "exported": false,
+    "error": "NotImplementedError: The checkpoint specifies attention_k_eq_v='all'. The 'mistral' export requires a separate V projection."
+  },
+  {
+    "layout": "pipeline",
+    "mode": "all",
+    "target": "mistral",
+    "case": "explicit_none_mqa",
+    "source_kv_heads": 2,
+    "requested_kv_heads": 1,
+    "exported": false,
+    "error": "NotImplementedError: The checkpoint specifies attention_k_eq_v='all'. The 'mistral' export requires a separate V projection."
+  },
+  {
+    "layout": "pipeline",
+    "mode": "none",
+    "target": "llama",
+    "case": "matching",
+    "source_kv_heads": 1,
+    "requested_kv_heads": 1,
+    "exported": true,
+    "logits": 6144,
+    "max_logit_delta": 2.086162567138672e-07
+  },
+  {
+    "layout": "pipeline",
+    "mode": "none",
+    "target": "llama",
+    "case": "legacy",
+    "source_kv_heads": 1,
+    "requested_kv_heads": 1,
+    "exported": true,
+    "logits": 6144,
+    "max_logit_delta": 2.086162567138672e-07
+  },
+  {
+    "layout": "pipeline",
+    "mode": "none",
+    "target": "mistral",
+    "case": "matching",
+    "source_kv_heads": 1,
+    "requested_kv_heads": 1,
+    "exported": true,
+    "logits": 6144,
+    "max_logit_delta": 2.086162567138672e-07
+  },
+  {
+    "layout": "pipeline",
+    "mode": "none",
+    "target": "mistral",
+    "case": "legacy",
+    "source_kv_heads": 1,
+    "requested_kv_heads": 1,
+    "exported": true,
+    "logits": 6144,
+    "max_logit_delta": 2.086162567138672e-07
+  }
+]
